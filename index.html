@@ -157,7 +157,36 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
 .err{background:rgba(200,16,46,.25);border:2px solid #ff7d95;border-radius:12px;padding:12px 16px;margin-top:14px;font-weight:700;display:none}
 .err.on{display:block}
 .winnername{font-family:Georgia,serif;font-size:clamp(48px,11vw,130px);color:var(--gold);text-transform:uppercase;text-shadow:0 0 50px rgba(245,197,24,.8),4px 4px 0 #000;margin:10px 0}
-@media(max-width:640px){.board{gap:5px}.cat{min-height:64px}.screen{padding:10px 10px 24px}}
+@media(max-width:640px){
+ .screen{padding:8px 8px 20px;max-width:100vw}
+ h1.logo{font-size:clamp(28px,9vw,44px)!important}
+ .tag{font-size:15px;margin-bottom:12px}
+ .rolegrid{gap:10px}.rolebtn{padding:16px;font-size:16px}
+ .card{padding:14px}
+ .board{gap:4px}.cat{min-height:52px;font-size:10px;padding:4px 2px;border-width:2px}
+ .tile{min-height:46px;font-size:19px;border-width:2px;border-radius:7px}
+ .topbar{gap:6px}.topbar .title{font-size:20px}.roomtag,.roundtag{font-size:13px;padding:6px 10px}
+ .scores{gap:6px;margin-top:10px}
+ .scorecard{padding:6px 4px;border-width:2px;border-radius:10px}
+ .scorecard .nm{font-size:12px}.scorecard .sc{font-size:20px}
+ .cluecat{font-size:16px}.clueval{font-size:26px}
+ .cluetext{font-size:clamp(22px,6.4vw,32px);margin:14px auto}
+ .buzzbanner{font-size:24px;padding:12px}
+ .statusline{font-size:17px}
+ .btn{padding:12px 14px;font-size:16px}
+ .btnrow{gap:8px}.btnrow .btn{min-width:118px}
+ #bigBuzz{width:min(52vw,240px);height:min(52vw,240px);font-size:44px;border-width:7px}
+ .buzzstatus{font-size:21px;margin:10px 0 4px}
+ .writebox{padding:10px;margin:10px auto}.writebox input{font-size:19px;padding:11px}
+ .codebig{font-size:54px;letter-spacing:8px}.pinbig{font-size:32px}
+ .joinchip{font-size:15px;padding:8px 12px}
+ .minirow{gap:6px;flex-wrap:wrap}.minirow .grow{font-size:16px;flex:1 1 110px}
+ .minirow .amt{font-size:21px;min-width:64px}.minirow .btn{padding:8px 11px;font-size:14px}
+ .miniboard button{font-size:12px;padding:8px 1px}.miniboard .mcat{font-size:8px;min-height:36px}
+ .hostclue{font-size:18px}.answerbox .ans{font-size:25px}
+ input,select{font-size:17px;padding:12px}
+ .namegrid{max-height:46vh}
+}
 </style>
 </head>
 <body>
@@ -187,13 +216,20 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
 <section class="screen" id="scr-tvsetup">
   <button class="backbtn" onclick="goHome()">← Back</button>
   <h1 class="logo" style="font-size:clamp(32px,6vw,64px)"><span class="xmas">Christmas</span> Jeopardy!</h1>
-  <p class="tag">Who's playing? Type the names — up to <b>20 players</b> for the whole family!</p>
+  <p class="tag">How many players? Pick a number and every spot fills in — family claims their spot by scanning the QR code and typing their own username!</p>
   <div class="card" style="max-width:860px;margin:0 auto">
+    <label style="text-align:center;font-size:20px">Number of players (2–20)</label>
+    <div style="display:flex;align-items:center;gap:14px;max-width:460px;margin:0 auto 14px">
+      <button class="btn ghost" style="flex:0 0 auto;padding:10px 20px;font-size:26px" onclick="stepPlayerCount(-1)">−</button>
+      <input id="playercount-input" type="number" min="2" max="20" value="10" style="text-align:center;font-size:34px;font-weight:900" onchange="setPlayerCount(this.value)">
+      <button class="btn ghost" style="flex:0 0 auto;padding:10px 20px;font-size:26px" onclick="stepPlayerCount(1)">+</button>
+    </div>
+    <input id="playercount-range" type="range" min="2" max="20" value="10" style="width:100%;accent-color:#f5c518;margin-bottom:14px" oninput="setPlayerCount(this.value)">
     <div class="namegrid" id="namegrid"></div>
     <p class="small" id="playercount" style="text-align:center;font-weight:800"></p>
     <div class="btnrow"><button class="btn gold" onclick="tvCreateRoom()">Create the game room</button></div>
     <div class="err" id="tvsetup-err"></div>
-    <p class="small">Next screen shows a room code for the phones. Anyone you didn't type can still join from their phone with their own name, as long as there's room under 20. Keep this TV screen on — it's the game board.</p>
+    <p class="small">Next screen shows a QR code and room code. Each person scans it, types their own username (like John), and their name replaces the next open Player spot on the board. You can also type real names over any spots here first. Keep this TV screen on — it's the game board.</p>
   </div>
 </section>
 
@@ -254,6 +290,10 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
       <button class="btn red" id="btn-wrong" onclick="tvJudge(false)">Wrong</button>
       <button class="btn ghost" onclick="tvCloseClue()">Back to board</button>
       <button class="btn ghost" id="btn-waitmusic" onclick="toggleWaitingMusic()">Waiting music: ON</button>
+      <button class="btn ghost" id="btn-autoread" onclick="toggleAutoRead()">Auto-read clue: ON</button>
+      <button class="btn ghost" onclick="tvTimerDelta(-10)">Timer −10s</button>
+      <button class="btn ghost" id="btn-timerlabel" onclick="tvTimerDelta(10)">Timer: 30s (+10)</button>
+      <button class="btn ghost" id="btn-timerpause" onclick="tvTimerPause()">Pause timer</button>
     </div>
     <p class="small" style="margin-top:16px">Buzzer phone not connecting? Wyatt can tap who shouted first:</p>
     <div class="manualrow" id="clue-manual"></div>
@@ -301,8 +341,8 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
     <label>Room code (from the TV)</label>
     <input id="join-code" maxlength="4" style="text-transform:uppercase;letter-spacing:8px;text-align:center;font-size:32px" placeholder="ABCD" autocomplete="off">
     <div id="join-namewrap">
-      <label>Your name (exactly like on the TV — or your own name to join the game)</label>
-      <input id="join-name" maxlength="14" placeholder="Mom" autocomplete="off">
+      <label>Your username — this name goes on the TV board</label>
+      <input id="join-name" maxlength="14" placeholder="John" autocomplete="off">
     </div>
     <div id="join-pinwrap" style="display:none">
       <label>Secret host PIN (from the TV lobby)</label>
@@ -321,6 +361,13 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
     <div class="statusline" id="buzz-clue"></div>
     <div class="roundtag" id="buzz-round" style="display:inline-block">Round 1 of 10</div>
     <div class="buzzstatus" id="buzz-status">Waiting for the game to start…</div>
+    <div class="roundtag" id="buzz-mystats" style="display:inline-block;background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.4)">You: $0 · ✓ 0 correct · ✗ 0 wrong</div>
+    <div class="writebox" id="wagerbox" style="display:none;border-color:#f5c518">
+      <label for="wager-input" id="wager-label">Your wager</label>
+      <input id="wager-input" type="number" min="0" max="900" step="50" value="100" inputmode="numeric">
+      <div class="btnrow" style="margin-top:10px"><button class="btn gold" onclick="sendWager()">Send my wager</button></div>
+      <p class="small" id="wager-note" style="margin:8px 0 0">Type how much of your money you want to put on this one (up to $900).</p>
+    </div>
     <div class="writebox">
       <label for="buzz-text">Write your answer here</label>
       <input id="buzz-text" maxlength="120" placeholder="What is…?" autocomplete="off">
@@ -351,7 +398,7 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
       <div id="host-dd" style="display:none;margin-top:10px">
         <label>Daily Double — who picked it?</label>
         <div class="manualrow" id="host-dd-players" style="justify-content:flex-start"></div>
-        <label>Wager</label>
+        <label>Wager (or the player types their own on their phone)</label>
         <input id="host-dd-wager" type="number" value="500" min="5" step="50">
         <div class="btnrow"><button class="btn gold" onclick="hostCmd({cmd:'ddShow',player:hostDDPlayer,wager:+document.getElementById('host-dd-wager').value||500})">Show the clue</button></div>
       </div>
@@ -361,6 +408,11 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
       <div class="btnrow">
         <button class="btn green" onclick="hostCmd({cmd:'judge',correct:true})">Correct — add points</button>
         <button class="btn red" onclick="hostCmd({cmd:'judge',correct:false})">Wrong</button>
+      </div>
+      <div class="btnrow">
+        <button class="btn ghost" onclick="hostCmd({cmd:'timerDelta',delta:-10})">Timer −10s</button>
+        <button class="btn ghost" id="host-timerlabel" onclick="hostCmd({cmd:'timerDelta',delta:10})">Timer: 30s (+10)</button>
+        <button class="btn ghost" id="host-timerpause" onclick="hostCmd({cmd:'timerPause'})">Pause timer</button>
       </div>
       <div class="btnrow">
         <button class="btn ghost" onclick="hostCmd({cmd:'closeClue'})">Back to board</button>
@@ -460,6 +512,8 @@ var CATEGORIES=[
 ];
 var FINAL={cat:"Christmas Songs",q:"",a:""};
 var MAX_PLAYERS=20;
+var MAX_SCORE=900;
+var ACCEPT={};
 var JOIN_URL="https://saturn1880.github.io/christmas-jeopardy/";
 var COLORS=["#e02344","#17a653","#f5c518","#3b82f6","#ff7a1a","#a855f7","#06b6d4","#ec4899","#84cc16","#f43f5e","#14b8a6","#eab308","#6366f1","#d946ef","#22c55e","#fb923c","#38bdf8","#facc15","#4ade80","#f87171"];
 var PITCHES=[880,659,988,740];
@@ -514,8 +568,8 @@ var role=null; /* tv | host | player */
 var G={ /* TV-authoritative game state */
  room:"",pin:"",players:[],used:{},screen:"lobby",
  current:null,buzzersOpen:false,buzzed:null,lockedOut:{},
- ddTile:null,ddPlayer:null,ddWager:0,ddShown:false,
- finalStage:null,timerLeft:0,buzzText:"",finalAnswers:{},finalRevealed:false,lastRound:0
+ ddTile:null,ddPlayer:null,ddWager:0,ddShown:false,ddBuzzOpen:false,verdict:null,reading:false,
+ finalStage:null,timerLeft:0,timerSecs:30,timerPaused:false,buzzText:"",finalAnswers:{},finalWagers:{},finalRevealed:false,lastRound:0
 };
 var tvPeer=null,conns={},timerInt=null;
 var myConn=null,myPeer=null,myName="",hostDDPlayer=null,lastHostState=null,lastPlayerState=null;
@@ -543,15 +597,17 @@ function mqttPub(topic,obj){if(mqttClient&&mqttClient.connected){try{mqttClient.
 
 function playerIdx(name){for(var i=0;i<G.players.length;i++)if(G.players[i].name.toLowerCase()===String(name).toLowerCase())return i;return -1;}
 function roundInfo(){var done=Object.keys(G.used).length;return{done:done,round:Math.min(10,Math.floor(done/3)+1),total:10};}
-function publicPlayers(){return G.players.map(function(p){return{name:p.name,score:p.score,connected:!!p.connected};});}
+function publicPlayers(){return G.players.map(function(p){return{name:p.name,score:p.score,connected:!!p.connected,claimed:!!p.claimed,correct:p.correct||0,wrong:p.wrong||0};});}
 function stateFor(forRole){
  var s={type:"state",screen:G.screen,players:publicPlayers(),used:G.used,
    buzzersOpen:G.buzzersOpen,buzzed:G.buzzed,buzzText:G.buzzText,lockedOut:G.lockedOut,timerLeft:G.timerLeft,
+   verdict:G.verdict,reading:G.reading,timerSecs:G.timerSecs,timerPaused:G.timerPaused,
    round:roundInfo().round,cluesDone:roundInfo().done,
    finalStage:G.finalStage,finalCat:FINAL.cat,finalRevealed:G.finalRevealed};
  if(forRole==="host"||G.finalRevealed)s.finalAnswers=G.finalAnswers;
+ if(forRole==="host")s.finalWagers=G.finalWagers;
  if(G.current){var c=CATEGORIES[G.current.c],cl=c.clues[G.current.r];
-   s.current={c:G.current.c,r:G.current.r,cat:c.name,value:cl.v,dd:!!G.current.dd,ddPlayer:G.ddPlayer,ddWager:G.ddWager,ddShown:G.ddShown};
+   s.current={c:G.current.c,r:G.current.r,cat:c.name,value:cl.v,dd:!!G.current.dd,ddPlayer:G.ddPlayer,ddWager:G.ddWager,ddShown:G.ddShown,ddBuzzOpen:G.ddBuzzOpen};
    if(forRole==="host"){s.current.clue=cl.q;s.current.answer=cl.a;}}
  if(G.screen==="final"&&forRole==="host"){s.finalClue=FINAL.q;s.finalAnswer=FINAL.a;}
  return s;
@@ -570,7 +626,7 @@ function broadcast(){stateSeq++;saveGame();
 function saveGame(){
  if(role!=="tv"||!G.room)return;
  try{localStorage.setItem("cj-save-v1",JSON.stringify({room:G.room,pin:G.pin,
-  players:G.players.map(function(p){return{name:p.name,score:p.score};}),
+  players:G.players.map(function(p){return{name:p.name,score:p.score,correct:p.correct||0,wrong:p.wrong||0,claimed:!!p.claimed};}),
   used:G.used,ddTile:G.ddTile,screen:G.screen,finalStage:G.finalStage,ts:Date.now()}));}catch(e){}
 }
 function loadSave(){
@@ -588,10 +644,10 @@ function showResume(){
 function tvResume(){
  var s=loadSave();if(!s){showResume();return;}
  role="tv";G.room=s.room;G.pin=s.pin;
- G.players=s.players.map(function(p){return{name:p.name,score:p.score,connected:false};});
+ G.players=s.players.map(function(p){return{name:p.name,score:p.score,correct:p.correct||0,wrong:p.wrong||0,connected:false,claimed:p.claimed!=null?p.claimed:!isGenericName(p.name)};});
  G.used=s.used||{};G.ddTile=s.ddTile||null;G.current=null;G.buzzed=null;G.buzzersOpen=false;
- G.lockedOut={};G.ddPlayer=null;G.ddWager=0;G.ddShown=false;G.finalStage=null;G.screen="lobby";G.hostConnected=false;
- wakeLock();show("scr-lobby");renderLobby();renderAllScores();tvOpenPeer();tvOpenMqtt();
+ G.lockedOut={};G.ddPlayer=null;G.ddWager=0;G.ddShown=false;G.ddBuzzOpen=false;G.verdict=null;G.reading=false;G.finalStage=null;G.screen="lobby";G.hostConnected=false;
+ wakeLock();startHeartbeat();show("scr-lobby");renderLobby();renderAllScores();tvOpenPeer();tvOpenMqtt();
  var e=$("lobby-err");e.textContent="Game resumed — scores and used clues are back. Phones rejoin with the same room code (host PIN above), then tap Start the game.";
  e.classList.add("on");
 }
@@ -601,25 +657,104 @@ window.addEventListener("beforeunload",function(e){
   e.preventDefault();e.returnValue="";}
 });
 
-/* ============ TV ROLE ============ */
-function buildNameBoxes(){
- var g=$("namegrid");if(g.dataset.built)return;g.dataset.built="1";
- var h="";
- for(var i=0;i<MAX_PLAYERS;i++){
-  var val=i===0?"Mom":(i===1?"Dad":"");
-  h+='<div><label>Player '+(i+1)+(i>1?" (optional)":"")+'</label><input id="pname'+i+'" value="'+val+'" maxlength="14" placeholder="'+(i>1?"Leave blank if nobody":"")+'" oninput="updatePlayerCount()"></div>';
- }
- g.innerHTML=h;updatePlayerCount();
+/* ============ AUTO-CHECK + AUTO-READ ============ */
+function clampScore(pl){if(pl.score>MAX_SCORE)pl.score=MAX_SCORE;return pl;}
+function normAns(t){
+ return String(t||"").toLowerCase().replace(/[^a-z0-9 ]/g," ")
+  .replace(/\b(what|who|where|when|is|are|was|were|the|a|an|it|its)\b/g," ")
+  .replace(/\s+/g," ").trim();
 }
+function checkTyped(key,text){
+ var typed=normAns(text);if(!typed)return null;
+ var list=ACCEPT[key]||[];
+ for(var i=0;i<list.length;i++){
+  var a=normAns(list[i]);
+  if(typed===a||typed.indexOf(a)>=0)return true;
+  if(a.indexOf(typed)>=0&&typed.length>=4)return true;
+ }
+ return false;
+}
+var autoRead=true;
+try{autoRead=localStorage.getItem("cj-autoread")!=="off";}catch(e){}
+var readTimer=null,autoJudgeTimer=null,heartbeatInt=null;
+function toggleAutoRead(){
+ autoRead=!autoRead;
+ try{localStorage.setItem("cj-autoread",autoRead?"on":"off");}catch(e){}
+ if(!autoRead)stopReading();
+ renderClue();broadcast();
+}
+function stopReading(){
+ if(readTimer){clearTimeout(readTimer);readTimer=null;}
+ try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(e){}
+ if(G.reading){G.reading=false;}
+}
+function readClueThenOpen(){
+ if(role!=="tv"||!G.current||!autoRead)return;
+ var cat=CATEGORIES[G.current.c],cl=cat.clues[G.current.r];
+ var key=G.current.c+"-"+G.current.r;
+ stopReading();G.reading=true;renderClue();broadcast();
+ var words=cl.q.split(/\s+/).length;
+ var estMs=Math.min(16000,Math.max(3500,words*430+1600));
+ var done=false;
+ function finish(){
+  if(done)return;done=true;
+  if(readTimer){clearTimeout(readTimer);readTimer=null;}
+  G.reading=false;
+  if(!G.current||(G.current.c+"-"+G.current.r)!==key||G.buzzed){renderClue();broadcast();return;}
+  if(G.current.dd){G.ddBuzzOpen=true;G.timerLeft=G.timerSecs;renderClue();broadcast();startTimer();}
+  else tvOpenBuzzers();
+ }
+ readTimer=setTimeout(finish,estMs);
+ try{
+  if(window.speechSynthesis&&window.SpeechSynthesisUtterance){
+   var u=new SpeechSynthesisUtterance(cat.name+". "+(G.current.dd?"Daily Double. ":money(cl.v).replace("$","")+" dollars. ")+cl.q);
+   u.rate=0.96;u.pitch=0.9;
+   var vs=speechSynthesis.getVoices().filter(function(v){return /^en/i.test(v.lang);});
+   if(vs.length)u.voice=vs[0];
+   u.onend=function(){setTimeout(finish,350);};
+   u.onerror=function(){setTimeout(finish,600);};
+   speechSynthesis.speak(u);
+  }
+ }catch(e){}
+}
+function startHeartbeat(){
+ if(heartbeatInt)return;
+ heartbeatInt=setInterval(function(){if(role==="tv"&&G.room)broadcast();},4000);
+}
+
+/* ============ TV ROLE ============ */
+var setupCount=10;
+try{setupCount=Math.min(20,Math.max(2,parseInt(localStorage.getItem("cj-playercount"),10)||10));}catch(e){}
+function isGenericName(n){return /^player \d+$/i.test(String(n||"").trim());}
+function buildNameBoxes(){
+ var g=$("namegrid");
+ var old=[];
+ for(var j=0;j<MAX_PLAYERS;j++){var e=$("pname"+j);old.push(e?e.value:"");}
+ var h="";
+ for(var i=0;i<setupCount;i++){
+  var val=old[i]&&old[i].trim()?old[i]:("Player "+(i+1));
+  h+='<div><label>Spot '+(i+1)+'</label><input id="pname'+i+'" value="'+esc(val)+'" maxlength="14" oninput="updatePlayerCount()"></div>';
+ }
+ g.innerHTML=h;
+ var inp=$("playercount-input"),rng=$("playercount-range");
+ if(inp)inp.value=setupCount;if(rng)rng.value=setupCount;
+ updatePlayerCount();
+}
+function setPlayerCount(n){
+ setupCount=Math.min(MAX_PLAYERS,Math.max(2,parseInt(n,10)||2));
+ try{localStorage.setItem("cj-playercount",String(setupCount));}catch(e){}
+ buildNameBoxes();
+}
+function stepPlayerCount(d){setPlayerCount(setupCount+d);}
 function setupNames(){
  var names=[];
- for(var i=0;i<MAX_PLAYERS;i++){var el=$("pname"+i);if(el&&el.value.trim())names.push(el.value.trim());}
+ for(var i=0;i<setupCount;i++){var el=$("pname"+i);names.push(el&&el.value.trim()?el.value.trim():("Player "+(i+1)));}
  return names;
 }
 function updatePlayerCount(){
  var el=$("playercount");if(!el)return;
- var n=setupNames().length;
- el.textContent=n+" of "+MAX_PLAYERS+" players typed in"+(n<MAX_PLAYERS?" — room for "+(MAX_PLAYERS-n)+" more to join from their phones.":" — that's a full house!");
+ var open=setupNames().filter(isGenericName).length;
+ el.textContent=setupCount+" player spots ready — "+open+" open for family to claim with their own username by QR code.";
 }
 function goTV(){role="tv";buildNameBoxes();show("scr-tvsetup");}
 function makeCode(){var ch="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";for(var i=0;i<4;i++)s+=ch[Math.floor(Math.random()*ch.length)];return s;}
@@ -632,11 +767,11 @@ function tvCreateRoom(){
  names.forEach(function(n){var k=n.toLowerCase();if(seen[k])dup=n;seen[k]=1;});
  if(dup){err.textContent="Two players can't both be \""+dup+"\" — the buzzers tell people apart by name. Add a last initial, like \""+dup+" J.\".";err.classList.add("on");return;}
  err.classList.remove("on");
- G.players=names.map(function(n){return{name:n,score:0,connected:false};});
+ G.players=names.map(function(n){return{name:n,score:0,correct:0,wrong:0,connected:false,claimed:!isGenericName(n)};});
  G.used={};G.current=null;G.buzzed=null;G.buzzersOpen=false;G.finalStage=null;G.screen="lobby";
  G.ddTile={c:Math.floor(Math.random()*6),r:2+Math.floor(Math.random()*3)};
  G.room=makeCode();G.pin=String(Math.floor(1000+Math.random()*9000));
- wakeLock();show("scr-lobby");renderLobby();tvOpenPeer();tvOpenMqtt();
+ wakeLock();startHeartbeat();show("scr-lobby");renderLobby();tvOpenPeer();tvOpenMqtt();
 }
 function tvOpenPeer(){
  if(typeof Peer==="undefined"){$("lobby-err").textContent="The buzzer connection library could not load — check the TV's internet. You can still play: Wyatt taps who shouted first on the clue screen.";$("lobby-err").classList.add("on");return;}
@@ -661,9 +796,9 @@ function tvOpenMqtt(){
 function renderLobby(){
  $("lobby-code").textContent=G.room;$("lobby-pin").textContent=G.pin;
  $("board-room").textContent="Room "+G.room;
- var h=G.players.map(function(p){return '<span class="joinchip'+(p.connected?" ok":"")+'">'+esc(p.name)+(p.connected?" — buzzer connected ✓":" — waiting…")+"</span>";}).join("");
+ var h=G.players.map(function(p){return '<span class="joinchip'+(p.connected?" ok":"")+'">'+esc(p.name)+(p.connected?" — buzzer connected ✓":(p.claimed?" — waiting…":" — open spot, scan QR!"))+"</span>";}).join("");
  var hostIn=!!G.hostConnected||Object.keys(conns).some(function(id){return conns[id].role==="host";});
- h+='<span class="joinchip">'+G.players.length+" of "+MAX_PLAYERS+" players</span>";
+ h+='<span class="joinchip">'+G.players.filter(function(p){return p.claimed;}).length+" of "+G.players.length+" spots claimed</span>";
  h+='<span class="joinchip'+(hostIn?" ok":"")+'">Wyatt (host)'+(hostIn?" — connected ✓":" — waiting…")+"</span>";
  $("lobby-players").innerHTML=h;
  if(typeof QRCode!=="undefined"&&G.room){
@@ -687,9 +822,16 @@ function tvOnMessage(conn,msg){
      if(conn)conn.send(stateFor("host"));else broadcast();
      renderLobby();return;
    }
-   var i=playerIdx(msg.name||"");
-   if(i<0&&G.players.length<MAX_PLAYERS&&msg.name){G.players.push({name:String(msg.name).slice(0,14),score:0,connected:false});i=G.players.length-1;}
-   if(i<0){tvRespond(conn,msg,{type:"joinError",message:G.players.length>=MAX_PLAYERS?"This game is full — 20 players max. Ask Wyatt to make room, or team up with somebody!":"That name isn't on the TV board. Type it exactly like Wyatt typed it."});return;}
+   var joinName=String(msg.name||"").trim().slice(0,14);
+   var i=playerIdx(joinName);
+   if(i<0&&joinName){
+    /* claim the next open Player spot and put their username on it */
+    for(var k=0;k<G.players.length;k++){if(!G.players[k].claimed){i=k;break;}}
+    if(i>=0){G.players[i].name=joinName;G.players[i].claimed=true;}
+    else if(G.players.length<MAX_PLAYERS){G.players.push({name:joinName,score:0,correct:0,wrong:0,connected:false,claimed:true});i=G.players.length-1;}
+   }
+   if(i<0){tvRespond(conn,msg,{type:"joinError",message:"All "+G.players.length+" player spots are claimed — this game is full. Ask Wyatt to make room, or team up with somebody!"});return;}
+   G.players[i].claimed=true;
    G.players[i].connected=true;
    if(conn)conns[conn.peer]={conn:conn,role:"player",name:G.players[i].name};
    tvRespond(conn,msg,{type:"joined",role:"player",name:G.players[i].name});
@@ -699,10 +841,14 @@ function tvOnMessage(conn,msg){
  if(conn){var c=conns[conn.peer];if(!c)return;
    if(msg.type==="buzz"&&c.role==="player")tvHandleBuzz(c.name,false,msg.text);
    if(msg.type==="finalAnswer"&&c.role==="player")tvFinalAnswer(c.name,msg.text);
+   if(msg.type==="ddWager"&&c.role==="player")tvPlayerDDWager(c.name,msg.wager);
+   if(msg.type==="finalWager"&&c.role==="player")tvPlayerFinalWager(c.name,msg.wager);
    if(msg.type==="hostCmd"&&c.role==="host")tvHostCmd(msg);
  }else{
    if(msg.type==="buzz"&&msg.name&&playerIdx(msg.name)>=0)tvHandleBuzz(G.players[playerIdx(msg.name)].name,false,msg.text);
    if(msg.type==="finalAnswer"&&msg.name&&playerIdx(msg.name)>=0)tvFinalAnswer(G.players[playerIdx(msg.name)].name,msg.text);
+   if(msg.type==="ddWager"&&msg.name&&playerIdx(msg.name)>=0)tvPlayerDDWager(G.players[playerIdx(msg.name)].name,msg.wager);
+   if(msg.type==="finalWager"&&msg.name&&playerIdx(msg.name)>=0)tvPlayerFinalWager(G.players[playerIdx(msg.name)].name,msg.wager);
    if(msg.type==="hostCmd"&&String(msg.pin)===G.pin)tvHostCmd(msg);
  }
 }
@@ -712,8 +858,12 @@ function tvHostCmd(m){
   case "openBuzzers":tvOpenBuzzers();break;
   case "judge":tvJudge(!!m.correct);break;
   case "closeClue":tvCloseClue();break;
-  case "adjust":if(G.players[m.idx]){G.players[m.idx].score+=m.delta;renderAllScores();broadcast();}break;
-  case "ddShow":G.ddPlayer=m.player;G.ddWager=Math.max(5,m.wager||500);G.ddShown=true;renderClue();broadcast();break;
+  case "adjust":if(G.players[m.idx]){G.players[m.idx].score+=m.delta;clampScore(G.players[m.idx]);renderAllScores();broadcast();}break;
+  case "ddShow":G.ddPlayer=m.player;G.ddWager=Math.min(MAX_SCORE,Math.max(5,m.wager||500));G.ddShown=true;G.ddBuzzOpen=false;renderClue();broadcast();readClueThenOpen();break;
+  case "toggleAutoRead":toggleAutoRead();break;
+  case "timerDelta":tvTimerDelta(m.delta||0);break;
+  case "timerPause":tvTimerPause();break;
+  case "readClue":readClueThenOpen();break;
   case "startFinal":tvStartFinal();break;
   case "finalShow":G.finalStage="clue";renderFinal();broadcast();startWaitingMusic();break;
   case "finalReveal":G.finalRevealed=true;stopWaitingMusic();renderFinal();broadcast();break;
@@ -751,9 +901,10 @@ function tvOpenTile(c,r){
  if(G.used[c+"-"+r])return;
  stopTimer();stopWaitingMusic();
  G.current={c:c,r:r,dd:(G.ddTile&&G.ddTile.c===c&&G.ddTile.r===r)};
- G.buzzed=null;G.buzzText="";G.buzzersOpen=false;G.lockedOut={};G.ddPlayer=null;G.ddWager=0;G.ddShown=false;G.timerLeft=0;
+ G.buzzed=null;G.buzzText="";G.buzzersOpen=false;G.lockedOut={};G.ddPlayer=null;G.ddWager=0;G.ddShown=false;G.ddBuzzOpen=false;G.verdict=null;G.reading=false;G.timerLeft=0;
  G.screen="clue";show("scr-clue");renderClue();broadcast();
  if(G.current.dd)playSound("board");
+ else setTimeout(readClueThenOpen,450);
 }
 function renderClue(){
  if(!G.current)return;
@@ -771,48 +922,100 @@ function renderClue(){
    }).join("");
  }
  var bb=$("clue-buzz");
- if(G.buzzed){bb.innerHTML=esc(G.buzzed)+" buzzed in!"+(G.buzzText?'<span class="written">Wrote: “'+esc(G.buzzText)+'”</span>':"");bb.classList.add("on");}else bb.classList.remove("on");
+ if(G.buzzed){bb.innerHTML=esc(G.buzzed)+" buzzed in!"+(G.buzzText?'<span class="written">Wrote: “'+esc(G.buzzText)+'”</span>':"")+
+   (G.verdict?'<span class="written">'+(G.verdict.correct?"✓ CORRECT!":"✗ WRONG")+"</span>":"");
+   bb.classList.add("on");}else bb.classList.remove("on");
  $("clue-status").textContent=
    ddWaiting?"Daily Double! Wyatt: pick who found it and the wager.":
+   G.verdict?(G.verdict.correct?"✓ "+G.verdict.name+" got it RIGHT!":"✗ "+G.verdict.name+" got it WRONG."):
    G.buzzed?G.buzzed+", what's your answer? (in the form of a question!)":
+   G.reading?"Listen… the clue is being read. Buzzers open when it finishes!":
+   (G.current.dd&&G.ddBuzzOpen)?"Daily Double buzzer is OPEN for "+G.ddPlayer+" — type your answer and buzz!":
+   G.timerPaused?"Timer PAUSED — Wyatt will resume it.":
    G.buzzersOpen?"Buzzers are OPEN — smash that button! (waiting music playing…)":
    "Wyatt reads the clue… then opens the buzzers.";
- $("btn-openbuzz").style.display=(G.current.dd||G.buzzersOpen||G.buzzed)?"none":"block";
+ var ob=$("btn-openbuzz");
+ ob.style.display=G.buzzed?"none":"block";
+ ob.textContent=G.current.dd?(G.ddBuzzOpen?"Re-send Daily Double buzzer":"Open Daily Double buzzer"):
+   (G.buzzersOpen?"Re-send open buzzers":"Open buzzers");
+ var ar=$("btn-autoread");if(ar)ar.textContent="Auto-read clue: "+(autoRead?"ON":"OFF");
+ var tl=$("btn-timerlabel");if(tl)tl.textContent="Timer: "+G.timerSecs+"s (+10)"+(G.timerPaused?" — PAUSED":"");
+ var tp=$("btn-timerpause");if(tp)tp.textContent=G.timerPaused?"Resume timer":"Pause timer";
  $("clue-manual").innerHTML=G.players.map(function(p){
-   return '<button class="btn ghost" '+(G.lockedOut[p.name]?"disabled":"")+' onclick="tvHandleBuzz(\''+esc(p.name).replace(/'/g,"\\'")+'\',true)">'+esc(p.name)+" buzzed</button>";
+   return '<button class="btn ghost" '+((G.lockedOut[p.name]||(G.current.dd&&p.name!==G.ddPlayer))?"disabled":"")+' onclick="tvHandleBuzz(\''+esc(p.name).replace(/'/g,"\\'")+'\',true)">'+esc(p.name)+" buzzed</button>";
  }).join("");
- $("clue-timer").style.width=(G.timerLeft>0?(G.timerLeft/30*100):100)+"%";
+ $("clue-timer").style.width=(G.timerLeft>0?(G.timerLeft/G.timerSecs*100):100)+"%";
  renderAllScores();
 }
 function tvShowDDClue(){
  var w=parseInt($("dd-wager").value,10)||500;
  if(!G.ddPlayer){alert("Tap who found the Daily Double first.");return;}
- G.ddWager=Math.max(5,w);G.ddShown=true;renderClue();broadcast();
+ G.ddWager=Math.min(MAX_SCORE,Math.max(5,w));G.ddShown=true;G.ddBuzzOpen=false;renderClue();broadcast();readClueThenOpen();
 }
 function tvOpenBuzzers(){
- if(!G.current||G.current.dd||G.buzzed)return;
- G.buzzersOpen=true;G.timerLeft=30;renderClue();broadcast();startTimer();startWaitingMusic();
+ if(!G.current||G.buzzed)return;
+ stopReading();
+ if(G.current.dd){
+  if(!G.ddShown||!G.ddPlayer)return;
+  G.ddBuzzOpen=true;G.timerLeft=G.timerSecs;renderClue();broadcast();startTimer();return;
+ }
+ G.buzzersOpen=true;G.timerLeft=G.timerSecs;renderClue();broadcast();startTimer();startWaitingMusic();
 }
 function startTimer(){
  stopTimer();
  timerInt=setInterval(function(){
-   if(!G.buzzersOpen||G.buzzed){stopTimer();return;}
+   if((!G.buzzersOpen&&!G.ddBuzzOpen)||G.buzzed){stopTimer();return;}
+   if(G.timerPaused)return;
    G.timerLeft-=0.25;
-   $("clue-timer").style.width=Math.max(0,G.timerLeft/30*100)+"%";
-   if(G.timerLeft<=0){stopTimer();G.buzzersOpen=false;stopWaitingMusic();playSound("wrong");
+   $("clue-timer").style.width=Math.max(0,G.timerLeft/G.timerSecs*100)+"%";
+   if(G.timerLeft<=0){stopTimer();G.buzzersOpen=false;G.ddBuzzOpen=false;stopWaitingMusic();playSound("wrong");
+     renderClue();
      $("clue-status").textContent="Time's up! Nobody buzzed. Wyatt can reopen or go back to the board.";
-     $("btn-openbuzz").style.display="block";broadcast();}
+     broadcast();}
  },250);
 }
 function stopTimer(){if(timerInt){clearInterval(timerInt);timerInt=null;}}
+function tvTimerDelta(d){
+ G.timerSecs=Math.min(90,Math.max(10,G.timerSecs+d));
+ if(G.buzzersOpen||G.ddBuzzOpen)G.timerLeft=Math.max(1,Math.min(G.timerSecs,G.timerLeft+d));
+ renderClue();broadcast();
+}
+function tvTimerPause(){
+ G.timerPaused=!G.timerPaused;
+ renderClue();broadcast();
+}
 function tvHandleBuzz(name,manual,text){
- if(!G.current||G.current.dd||G.buzzed)return;
- if(!manual&&!G.buzzersOpen)return;
+ if(!G.current||G.buzzed)return;
+ if(G.current.dd){
+  if(name!==G.ddPlayer)return;
+  if(!manual&&!G.ddBuzzOpen)return;
+ }else if(!manual&&!G.buzzersOpen)return;
  if(G.lockedOut[name])return;
- G.buzzed=name;G.buzzText=String(text||"").slice(0,120);G.buzzersOpen=false;stopTimer();stopWaitingMusic();
+ stopReading();
+ G.buzzed=name;G.buzzText=String(text||"").slice(0,120);
+ G.buzzersOpen=false;G.ddBuzzOpen=false;stopTimer();stopWaitingMusic();
  var i=playerIdx(name);buzzTone(i<0?0:i,0.55);
  if(navigator.vibrate)navigator.vibrate(120);
+ var checked=G.buzzText?checkTyped(G.current.c+"-"+G.current.r,G.buzzText):null;
+ if(checked!==null){
+  G.verdict={name:name,correct:checked,auto:true};
+  playSound(checked?"correct":"wrong");
+  var key=G.current.c+"-"+G.current.r;
+  if(autoJudgeTimer)clearTimeout(autoJudgeTimer);
+  autoJudgeTimer=setTimeout(function(){
+   if(G.current&&(G.current.c+"-"+G.current.r)===key&&G.buzzed===name)tvJudge(checked);
+  },2200);
+ }else G.verdict=null;
  renderClue();broadcast();
+}
+function tvPlayerDDWager(name,wager){
+ if(!G.current||!G.current.dd||G.ddShown||name!==G.ddPlayer)return;
+ G.ddWager=Math.min(MAX_SCORE,Math.max(0,parseInt(wager,10)||0));
+ G.ddShown=true;G.ddBuzzOpen=false;renderClue();broadcast();readClueThenOpen();
+}
+function tvPlayerFinalWager(name,wager){
+ G.finalWagers[name]=Math.min(MAX_SCORE,Math.max(0,parseInt(wager,10)||0));
+ renderFinal();broadcast();
 }
 function tvFinalAnswer(name,text){
  G.finalAnswers[name]=String(text||"").slice(0,120);
@@ -820,13 +1023,15 @@ function tvFinalAnswer(name,text){
 }
 function tvJudge(correct){
  if(!G.current)return;
+ if(autoJudgeTimer){clearTimeout(autoJudgeTimer);autoJudgeTimer=null;}
+ stopReading();
  var cl=CATEGORIES[G.current.c].clues[G.current.r];
  if(G.current.dd){
    if(!G.ddShown||!G.ddPlayer)return;
    var di=playerIdx(G.ddPlayer);
-   if(di>=0)G.players[di].score+=correct?G.ddWager:-G.ddWager;
+   if(di>=0){G.players[di].score+=correct?G.ddWager:-G.ddWager;clampScore(G.players[di]);if(correct)G.players[di].correct=(G.players[di].correct||0)+1;else G.players[di].wrong=(G.players[di].wrong||0)+1;}
    playSound(correct?"correct":"wrong");
-   G.used[G.current.c+"-"+G.current.r]=true;G.current=null;G.buzzed=null;G.buzzText="";
+   G.used[G.current.c+"-"+G.current.r]=true;G.current=null;G.buzzed=null;G.buzzText="";G.verdict=null;G.ddBuzzOpen=false;
    G.screen="board";show("scr-board");renderBoard();renderAllScores();announceRound();broadcast();checkBoardDone();return;
  }
  if(!G.buzzed){
@@ -835,15 +1040,16 @@ function tvJudge(correct){
  }
  var i=playerIdx(G.buzzed);
  if(correct){
-   if(i>=0)G.players[i].score+=cl.v;
+   if(i>=0){G.players[i].score+=cl.v;clampScore(G.players[i]);G.players[i].correct=(G.players[i].correct||0)+1;}
    playSound("correct");
-   G.used[G.current.c+"-"+G.current.r]=true;G.current=null;G.buzzed=null;G.buzzText="";G.buzzersOpen=false;
+   G.used[G.current.c+"-"+G.current.r]=true;G.current=null;G.buzzed=null;G.buzzText="";G.verdict=null;G.ddBuzzOpen=false;G.buzzersOpen=false;
    G.screen="board";show("scr-board");renderBoard();renderAllScores();announceRound();broadcast();checkBoardDone();
  }else{
    playSound("wrong");
-   G.lockedOut[G.buzzed]=true;G.buzzed=null;G.buzzText="";
+   var wi=playerIdx(G.buzzed);if(wi>=0)G.players[wi].wrong=(G.players[wi].wrong||0)+1;
+   G.lockedOut[G.buzzed]=true;G.buzzed=null;G.buzzText="";G.verdict=null;
    var left=G.players.some(function(p){return !G.lockedOut[p.name];});
-   if(left){G.buzzersOpen=true;G.timerLeft=30;renderClue();
+   if(left){G.buzzersOpen=true;G.timerLeft=G.timerSecs;renderClue();
      $("clue-status").textContent="Wrong! Buzzers are open again for everyone else!";
      broadcast();startTimer();startWaitingMusic();}
    else{stopWaitingMusic();renderClue();$("clue-status").textContent="Wrong — and everyone's had a try. Wyatt, back to the board when ready.";broadcast();}
@@ -851,7 +1057,8 @@ function tvJudge(correct){
 }
 function tvCloseClue(){
  if(G.current)G.used[G.current.c+"-"+G.current.r]=true;
- stopTimer();stopWaitingMusic();G.current=null;G.buzzed=null;G.buzzText="";G.buzzersOpen=false;
+ if(autoJudgeTimer){clearTimeout(autoJudgeTimer);autoJudgeTimer=null;}
+ stopReading();stopTimer();stopWaitingMusic();G.current=null;G.buzzed=null;G.buzzText="";G.verdict=null;G.ddBuzzOpen=false;G.buzzersOpen=false;
  G.screen="board";show("scr-board");renderBoard();renderAllScores();announceRound();broadcast();checkBoardDone();
 }
 function checkBoardDone(){
@@ -860,8 +1067,8 @@ function checkBoardDone(){
  }
 }
 function tvStartFinal(){
- stopTimer();stopWaitingMusic();G.current=null;G.buzzed=null;G.buzzText="";G.buzzersOpen=false;G.finalAnswers={};G.finalRevealed=false;
- G.screen="final";G.finalStage="category";show("scr-final");renderFinal();playSound("board");broadcast();
+ stopTimer();stopWaitingMusic();G.current=null;G.buzzed=null;G.buzzText="";G.verdict=null;G.ddBuzzOpen=false;G.buzzersOpen=false;G.finalAnswers={};G.finalRevealed=false;
+ G.finalWagers={};G.screen="final";G.finalStage="category";show("scr-final");renderFinal();playSound("board");broadcast();
 }
 function renderFinal(){
  $("final-cat").textContent="Category: "+FINAL.cat;
@@ -880,9 +1087,12 @@ function renderFinal(){
 }
 function tvApplyFinal(results,wagers){
  G.players.forEach(function(p){
-   var w=Math.max(0,parseInt(wagers[p.name],10)||0);
-   if(results[p.name]==="correct")p.score+=w;
-   else if(results[p.name]==="wrong")p.score-=w;
+   var w=Math.min(MAX_SCORE,Math.max(0,parseInt(wagers[p.name]!=null?wagers[p.name]:(G.finalWagers||{})[p.name],10)||0));
+   var res=results[p.name];
+   if(!res&&G.finalAnswers[p.name])res=checkTyped("final",G.finalAnswers[p.name])?"correct":"wrong";
+   if(res==="correct"){p.score+=w;p.correct=(p.correct||0)+1;}
+   else if(res==="wrong"){p.score-=w;p.wrong=(p.wrong||0)+1;}
+   clampScore(p);
  });
  stopAllSounds();G.screen="winner";G.finalStage="done";
  var best=G.players.slice().sort(function(a,b){return b.score-a.score;})[0];
@@ -892,8 +1102,8 @@ function tvApplyFinal(results,wagers){
  show("scr-winner");renderAllScores();playSound("intro");broadcast();
 }
 function tvPlayAgain(){
- G.players.forEach(function(p){p.score=0;});
- G.used={};G.current=null;G.buzzed=null;G.buzzText="";G.buzzersOpen=false;G.finalStage=null;G.finalAnswers={};G.finalRevealed=false;G.lastRound=0;
+ G.players.forEach(function(p){p.score=0;p.correct=0;p.wrong=0;});G.finalWagers={};
+ G.used={};G.current=null;G.buzzed=null;G.buzzText="";G.verdict=null;G.ddBuzzOpen=false;G.buzzersOpen=false;G.finalStage=null;G.finalAnswers={};G.finalRevealed=false;G.lastRound=0;
  G.ddTile={c:Math.floor(Math.random()*6),r:2+Math.floor(Math.random()*3)};
  G.screen="board";show("scr-board");playSound("board");renderBoard();renderAllScores();announceRound();broadcast();
 }
@@ -998,7 +1208,9 @@ function hostCmd(m){sendToTV(Object.assign({type:"hostCmd",pin:myPin},m));}
 
 /* ---- Player buzzer screen ---- */
 $("bigBuzz").addEventListener("click",function(){
- if(!lastPlayerState||!lastPlayerState.buzzersOpen||lastPlayerState.buzzed)return;
+ if(!lastPlayerState||lastPlayerState.buzzed)return;
+ var ddMine=lastPlayerState.current&&lastPlayerState.current.dd&&lastPlayerState.current.ddPlayer===myName&&lastPlayerState.current.ddBuzzOpen;
+ if(!lastPlayerState.buzzersOpen&&!ddMine)return;
  if(lastPlayerState.lockedOut&&lastPlayerState.lockedOut[myName])return;
  buzzTone(Math.max(0,lastPlayerState.players.findIndex(function(p){return p.name===myName;})),0.5);
  if(navigator.vibrate)navigator.vibrate([80,40,120]);
@@ -1012,8 +1224,28 @@ function sendFinalAnswer(){
  sendToTV({type:"finalAnswer",name:myName,text:t});
  $("buzz-status").textContent=t?("Final answer sent to Wyatt: “"+t+"”"):"Sent — but your answer box was empty!";
 }
+var myWagerSent="";
+function sendWager(){
+ var w=Math.min(900,Math.max(0,parseInt($("wager-input").value,10)||0));
+ var s=lastPlayerState;
+ if(s&&s.current&&s.current.dd&&s.current.ddPlayer===myName&&!s.current.ddShown){
+  sendToTV({type:"ddWager",name:myName,wager:w});
+  myWagerSent="dd";$("wager-note").textContent="Wager sent: "+money(w)+" — get ready, the clue is coming!";
+ }else if(s&&s.screen==="final"){
+  sendToTV({type:"finalWager",name:myName,wager:w});
+  myWagerSent="final";$("wager-note").textContent="Final wager sent to Wyatt: "+money(w)+". Now write your answer below when the clue shows.";
+ }
+}
 function renderPlayer(s){
  lastPlayerState=s;
+ var me=s.players.find(function(p){return p.name===myName;});
+ if(me)$("buzz-mystats").textContent="You: "+money(me.score)+" · ✓ "+(me.correct||0)+" correct · ✗ "+(me.wrong||0)+" wrong";
+ var wb=$("wagerbox");
+ var ddWagerTime=s.current&&s.current.dd&&s.current.ddPlayer===myName&&!s.current.ddShown;
+ var finalWagerTime=s.screen==="final"&&s.finalStage!=="done";
+ wb.style.display=(ddWagerTime||finalWagerTime)?"block":"none";
+ if(ddWagerTime)$("wager-label").textContent="Daily Double! Your wager (you have "+money(me?me.score:0)+")";
+ if(finalWagerTime)$("wager-label").textContent="Final Jeopardy wager (you have "+money(me?me.score:0)+")";
  var btn=$("bigBuzz"),st=$("buzz-status");
  $("buzz-round").textContent=s.screen==="final"?"Final Jeopardy":"Round "+(s.round||1)+" of 10";
  $("btn-final-send").style.display=s.screen==="final"?"block":"none";
@@ -1025,12 +1257,15 @@ function renderPlayer(s){
  else if(s.screen==="board"){st.textContent="Round "+(s.round||1)+" of 10 — pick a clue on the TV… get ready!";btn.disabled=true;btn.classList.remove("armed");}
  else if(s.screen==="winner"){st.textContent="Game over — check the TV for the champion!";btn.disabled=true;btn.classList.remove("armed");}
  else if(s.screen==="final"){if(document.activeElement!==$("buzz-text"))st.textContent="Final Jeopardy — write your answer in the box, then tap Send!";btn.disabled=true;btn.classList.remove("armed");}
- else if(s.current&&s.current.dd){st.textContent="Daily Double! Only "+(s.current.ddPlayer||"one player")+" answers this one.";btn.disabled=true;btn.classList.remove("armed");}
+ else if(s.verdict&&s.verdict.name===myName){st.textContent=s.verdict.correct?"✓ CORRECT! You got it!":"✗ WRONG — nice try!";btn.disabled=true;btn.classList.remove("armed");}
+ else if(s.current&&s.current.dd&&s.current.ddPlayer===myName&&s.current.ddBuzzOpen&&!s.buzzed){st.textContent="DAILY DOUBLE — type your answer, then SMASH IT!";btn.disabled=false;btn.classList.add("armed");}
+ else if(s.current&&s.current.dd&&s.current.ddPlayer===myName&&!s.current.ddShown){st.textContent="DAILY DOUBLE — it's yours! Type your wager below and send it!";btn.disabled=true;btn.classList.remove("armed");}
+ else if(s.current&&s.current.dd){st.textContent=s.reading?"Daily Double! Listen to the clue…":("Daily Double! Only "+(s.current.ddPlayer||"one player")+" answers this one.");btn.disabled=true;btn.classList.remove("armed");}
  else if(s.buzzed===myName){st.textContent="YOU BUZZED FIRST!"+(s.buzzText?" Your writing is on the TV!":" Answer out loud — in the form of a question!");btn.disabled=true;btn.classList.remove("armed");if(navigator.vibrate)navigator.vibrate(200);}
- else if(s.buzzed){st.textContent=s.buzzed+" buzzed first"+(s.buzzText?(" and wrote: “"+s.buzzText+"”"):"")+". Stay ready in case they're wrong!";btn.disabled=true;btn.classList.remove("armed");}
+ else if(s.buzzed){st.textContent=s.buzzed+" buzzed first"+(s.buzzText?(" and wrote: “"+s.buzzText+"”"):"")+(s.verdict?(s.verdict.correct?" — ✓ CORRECT!":" — ✗ WRONG! Stay ready!"):". Stay ready in case they're wrong!");btn.disabled=true;btn.classList.remove("armed");}
  else if(locked){st.textContent="You already tried this one. Next clue!";btn.disabled=true;btn.classList.remove("armed");}
  else if(s.buzzersOpen){st.textContent="BUZZERS OPEN — SMASH IT!";btn.disabled=false;btn.classList.add("armed");}
- else{st.textContent="Listen to the clue… buzzers open in a second.";btn.disabled=true;btn.classList.remove("armed");}
+ else{st.textContent=s.reading?"Listen… the clue is being read. Buzzers open when it finishes!":"Listen to the clue… buzzers open in a second.";btn.disabled=true;btn.classList.remove("armed");}
  $("buzz-scores").className=scoresClass("scores",s.players.length);
  $("buzz-scores").innerHTML=s.players.map(function(p,i){
    return '<div class="scorecard'+(s.buzzed===p.name?" buzzed":"")+'" style="border-color:'+COLORS[i%COLORS.length]+'"><div class="nm">'+esc(p.name)+'</div><div class="sc'+(p.score<0?" neg":"")+'">'+money(p.score)+"</div></div>";
@@ -1053,7 +1288,7 @@ function renderHost(s){
  lastHostState=s;
  for(var r=0;r<5;r++)for(var c=0;c<6;c++){var b=$("hb-"+c+"-"+r);if(b)b.classList.toggle("used",!!s.used[c+"-"+r]);}
  $("host-scores").innerHTML=s.players.map(function(p,i){
-   return '<div class="minirow"><span class="grow">'+esc(p.name)+(p.connected?"":" (buzzer not connected)")+'</span><span class="amt">'+money(p.score)+'</span>'+
+   return '<div class="minirow"><span class="grow">'+esc(p.name)+" ✓"+(p.correct||0)+" ✗"+(p.wrong||0)+(p.connected?"":" (buzzer not connected)")+'</span><span class="amt">'+money(p.score)+'</span>'+
    '<button class="btn red" onclick="hostCmd({cmd:\'adjust\',idx:'+i+',delta:-100})">−100</button>'+
    '<button class="btn green" onclick="hostCmd({cmd:\'adjust\',idx:'+i+',delta:100})">+100</button></div>';
  }).join("");
@@ -1063,18 +1298,24 @@ function renderHost(s){
    $("host-final-clue").textContent="Category: "+s.finalCat+" — "+(s.finalClue||FINAL.q);
    $("host-final-answer").textContent=s.finalAnswer||FINAL.a;
    var fa=s.finalAnswers||{};
-   $("host-final-answers").innerHTML="<b>Written answers from the phones:</b><br>"+s.players.map(function(pl){
-     return esc(pl.name)+": "+(fa[pl.name]?"“"+esc(fa[pl.name])+"”":"(not sent yet)");}).join("<br>");
+   var fw=s.finalWagers||{};
+   $("host-final-answers").innerHTML="<b>Written answers + wagers from the phones:</b><br>"+s.players.map(function(pl){
+     return esc(pl.name)+": "+(fa[pl.name]?"“"+esc(fa[pl.name])+"”":"(answer not sent yet)")+
+     " · wager: "+(fw[pl.name]!=null?money(fw[pl.name])+" (typed on their phone)":"not sent — type it below");}).join("<br>");
+   s.players.forEach(function(pl){var el=$("fw-"+pl.name);
+     if(el&&fw[pl.name]!=null&&document.activeElement!==el&&!el.dataset.touched)el.value=fw[pl.name];});
    if(!$("host-final-rows").dataset.built){
      $("host-final-rows").dataset.built="1";
      $("host-final-rows").innerHTML=s.players.map(function(p){
        return '<label>'+esc(p.name)+' — wager (has '+money(p.score)+')</label>'+
-       '<input id="fw-'+esc(p.name)+'" type="number" min="0" step="50" value="0">'+
+       '<input id="fw-'+esc(p.name)+'" type="number" min="0" max="900" step="50" value="0" oninput="this.dataset.touched=1">'+
        '<div class="btnrow"><button class="btn green" id="fr-'+esc(p.name)+'-c" onclick="finalMark(\''+esc(p.name).replace(/'/g,"\\'")+'\',\'correct\')">Got it right</button>'+
        '<button class="btn red" id="fr-'+esc(p.name)+'-w" onclick="finalMark(\''+esc(p.name).replace(/'/g,"\\'")+'\',\'wrong\')">Got it wrong</button></div>';
      }).join("");
    }
  }else{fin.style.display="none";delete $("host-final-rows").dataset.built;}
+ var htl=$("host-timerlabel");if(htl)htl.textContent="Timer: "+(s.timerSecs||30)+"s (+10)"+(s.timerPaused?" — PAUSED":"");
+ var htp=$("host-timerpause");if(htp)htp.textContent=s.timerPaused?"Resume timer":"Pause timer";
  if(s.current){
    $("host-cat").textContent="Round "+(s.round||1)+" of 10 — "+s.current.cat+" — "+money(s.current.value)+(s.current.dd?" — DAILY DOUBLE":"");
    var localClue=CATEGORIES[s.current.c].clues[s.current.r];
@@ -1090,10 +1331,12 @@ function renderHost(s){
    }
    $("host-status").textContent=
      ddWaiting?"Pick who found it, set the wager, show the clue.":
-     s.current.dd?("Daily Double: "+s.current.ddPlayer+" wagered "+money(s.current.ddWager)+". Judge their answer below."):
-     s.buzzed?(s.buzzed+" buzzed in! Correct or wrong?"):
-     s.buzzersOpen?"Buzzers are open — first phone to buzz wins.":
-     "Read the clue out loud, then tap Open buzzers.";
+     s.verdict?("Auto-checked: "+s.verdict.name+" is "+(s.verdict.correct?"✓ CORRECT":"✗ WRONG")+" — points move by themselves in a second."):
+     s.current.dd?("Daily Double: "+s.current.ddPlayer+" wagered "+money(s.current.ddWager)+(s.current.ddBuzzOpen?". Their buzzer is OPEN — typed answers auto-check.":". Buzzer opens after the clue is read.")):
+     s.buzzed?(s.buzzed+" buzzed in! No typed answer to auto-check — you judge this one."):
+     s.reading?"Clue is being read out loud — buzzers open automatically when it finishes.":
+     s.buzzersOpen?"Buzzers are open — first phone to buzz wins. Typed answers auto-check.":
+     "Tap Open buzzers when ready.";
    var hw=$("host-written");
    if(s.buzzed&&s.buzzText){hw.style.display="block";hw.textContent=s.buzzed+" wrote: “"+s.buzzText+"”";}
    else hw.style.display="none";
@@ -1114,7 +1357,10 @@ function finalMark(name,res){
 function hostApplyFinal(){
  if(!lastHostState)return;
  var wagers={};
- lastHostState.players.forEach(function(p){var el=$("fw-"+p.name);wagers[p.name]=el?parseInt(el.value,10)||0:0;});
+ lastHostState.players.forEach(function(p){var el=$("fw-"+p.name);
+   var typed=el?parseInt(el.value,10)||0:0;
+   var sent=(lastHostState.finalWagers||{})[p.name];
+   wagers[p.name]=(el&&el.dataset.touched)?typed:(sent!=null?sent:typed);});
  hostCmd({cmd:"finalApply",results:finalResults,wagers:wagers});
  finalResults={};
 }
