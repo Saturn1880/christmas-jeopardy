@@ -187,10 +187,27 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
  input,select{font-size:17px;padding:12px}
  .namegrid{max-height:46vh}
 }
+#sharebar{position:fixed;right:10px;bottom:10px;z-index:1000;display:flex;gap:6px}
+#sharebar button{background:rgba(7,7,53,.92);color:#fff;border:2px solid #f5c518;border-radius:999px;
+ padding:10px 14px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#sharebar button:active{transform:scale(.96)}
+#share-paused{position:fixed;inset:0;z-index:999;background:#070735;display:none;
+ flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#share-paused.on{display:flex}
+@media(max-width:640px){#sharebar button{padding:9px 11px;font-size:13px}}
 </style>
 </head>
 <body>
 <div id="snow"></div>
+<div id="share-paused">
+  <h1 class="logo" style="font-size:clamp(36px,8vw,72px)"><span class="xmas">Christmas</span> Jeopardy!</h1>
+  <p class="tag">Screen sharing is paused.<br>Wyatt will be right back — no peeking!</p>
+</div>
+<div id="sharebar">
+  <button id="btn-share" onclick="shareScreen()">Share screen</button>
+  <button id="btn-sharepause" onclick="pauseShare()" style="display:none">Pause</button>
+  <button id="btn-sharestop" onclick="stopShare()" style="display:none">Stop</button>
+</div>
 <div class="lights" id="lights"></div>
 
 <!-- HOME / ROLE PICKER -->
@@ -562,6 +579,62 @@ function wakeLock(){try{if(navigator.wakeLock)navigator.wakeLock.request("screen
  var S=$("snow");for(var j=0;j<46;j++){var f=document.createElement("span");f.className="flake";f.textContent="❄";
   f.style.left=(Math.random()*100)+"vw";f.style.fontSize=(10+Math.random()*20)+"px";
   f.style.animationDuration=(7+Math.random()*9)+"s";f.style.animationDelay=(-Math.random()*10)+"s";S.appendChild(f);}})();
+
+/* ============ SHARE SCREEN (built in) ============ */
+var shareConn=null,sharing=false,sharePaused=false;
+function updateShareBar(){
+ $("btn-share").textContent=sharing?"Sharing… tap to switch TV":"Share screen";
+ $("btn-sharepause").style.display=sharing?"block":"none";
+ $("btn-sharestop").style.display=sharing?"block":"none";
+ $("btn-sharepause").textContent=sharePaused?"Resume":"Pause";
+ $("share-paused").classList.toggle("on",sharePaused);
+}
+function shareScreen(){
+ /* In the Android app: jump straight to the phone's cast picker —
+    no separate share-screen app to hunt for. */
+ if(window.AndroidShare&&AndroidShare.openCastSettings){
+  sharing=true;sharePaused=false;updateShareBar();
+  AndroidShare.openCastSettings();
+  return;
+ }
+ /* Chrome: Presentation API cast picker when available. */
+ if(window.PresentationRequest&&location.protocol==="https:"){
+  try{
+   var req=new PresentationRequest([location.href]);
+   req.start().then(function(conn){
+    shareConn=conn;sharing=true;sharePaused=false;updateShareBar();
+    conn.onterminate=function(){sharing=false;sharePaused=false;shareConn=null;updateShareBar();};
+    conn.onclose=function(){sharing=false;sharePaused=false;shareConn=null;updateShareBar();};
+   }).catch(function(){shareFallback();});
+   return;
+  }catch(e){}
+ }
+ shareFallback();
+}
+function shareFallback(){
+ sharing=true;sharePaused=false;updateShareBar();
+ alert("To put this screen on the TV:\n\n"+
+  "Android Chrome: tap the ⋮ menu, then Cast, and pick your TV.\n"+
+  "Samsung: swipe down twice and tap Smart View, then pick your TV.\n"+
+  "iPhone: swipe down and tap Screen Mirroring.\n\n"+
+  "Once it's on the TV, the Pause and Stop buttons here control it. "+
+  "Tip: the Christmas Jeopardy app has a one-tap Share screen button built in.");
+}
+function pauseShare(){
+ if(!sharing)return;
+ sharePaused=!sharePaused;
+ updateShareBar();
+}
+function stopShare(){
+ sharePaused=false;
+ if(shareConn){try{shareConn.terminate();}catch(e){}shareConn=null;}
+ var wasSharing=sharing;
+ sharing=false;updateShareBar();
+ if(wasSharing&&window.AndroidShare&&AndroidShare.openCastSettings){
+  alert("Tap your TV in the list and choose Disconnect to stop sharing.");
+  AndroidShare.openCastSettings();
+ }
+}
 
 /* ============ SHARED STATE ============ */
 var role=null; /* tv | host | player */
