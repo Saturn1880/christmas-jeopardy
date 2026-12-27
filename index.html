@@ -187,27 +187,23 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
  input,select{font-size:17px;padding:12px}
  .namegrid{max-height:46vh}
 }
-#sharebar{position:fixed;right:10px;bottom:10px;z-index:1000;display:flex;gap:6px}
-#sharebar button{background:rgba(7,7,53,.92);color:#fff;border:2px solid #f5c518;border-radius:999px;
- padding:10px 14px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
-#sharebar button:active{transform:scale(.96)}
-#share-paused{position:fixed;inset:0;z-index:999;background:#070735;display:none;
- flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
-#share-paused.on{display:flex}
-@media(max-width:640px){#sharebar button{padding:9px 11px;font-size:13px}}
+/* custom themes */
+body.theme-classic{background:radial-gradient(1200px 700px at 50% -10%,#123a9e 0%,#061a5e 55%,#020a33 100%)}
+body.theme-blackout{--gold:#d7dbe2;background:radial-gradient(1200px 700px at 50% -10%,#2a2f3a 0%,#0b0d12 55%,#000 100%)}
+body.theme-blackout .tile{background:linear-gradient(180deg,#22262f,#0b0d12)}
+body.theme-blackout .card{background:rgba(16,18,24,.92);border-color:#4a5160}
+body.theme-blackout .cat{background:#14171e}
+body.theme-neon{--gold:#3df5ff;background:radial-gradient(1200px 700px at 50% -10%,#3a0a5e 0%,#12042e 55%,#050110 100%)}
+body.theme-neon .tile{background:linear-gradient(180deg,#4a0e8f,#1c0445)}
+body.theme-neon .card{background:rgba(28,4,69,.88);border-color:#b44dff}
+body.theme-candy{--gold:#ffe14d;background:radial-gradient(1200px 700px at 50% -10%,#8f0e3d 0%,#4d0420 55%,#24010f 100%)}
+body.theme-candy .tile{background:linear-gradient(180deg,#c2184f,#6e0730)}
+body.theme-candy .card{background:rgba(77,4,32,.88);border-color:#ff5c8a}
+textarea{width:100%;padding:14px;border-radius:12px;border:2px solid #3b4fe0;background:#0a0a45;color:#fff;font-size:18px;outline:none;font-family:inherit}
 </style>
 </head>
 <body>
 <div id="snow"></div>
-<div id="share-paused">
-  <h1 class="logo" style="font-size:clamp(36px,8vw,72px)"><span class="xmas">Christmas</span> Jeopardy!</h1>
-  <p class="tag">Screen sharing is paused.<br>Wyatt will be right back — no peeking!</p>
-</div>
-<div id="sharebar">
-  <button id="btn-share" onclick="shareScreen()">Share screen</button>
-  <button id="btn-sharepause" onclick="pauseShare()" style="display:none">Pause</button>
-  <button id="btn-sharestop" onclick="stopShare()" style="display:none">Stop</button>
-</div>
 <div class="lights" id="lights"></div>
 
 <!-- HOME / ROLE PICKER -->
@@ -244,6 +240,48 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
     <input id="playercount-range" type="range" min="2" max="20" value="10" style="width:100%;accent-color:#f5c518;margin-bottom:14px" oninput="setPlayerCount(this.value)">
     <div class="namegrid" id="namegrid"></div>
     <p class="small" id="playercount" style="text-align:center;font-weight:800"></p>
+    <details id="customize-box" style="text-align:left;margin-top:8px">
+      <summary style="font-size:21px;color:#f5c518">Customize your game — theme, questions, money</summary>
+      <label>Theme</label>
+      <select id="cust-theme" onchange="previewTheme(this.value)">
+        <option value="christmas">Christmas (red, green and gold)</option>
+        <option value="classic">Classic Jeopardy blue</option>
+        <option value="blackout">Blackout (black, gray, silver)</option>
+        <option value="neon">Neon night (purple and cyan)</option>
+        <option value="candy">Candy cane (pink and red)</option>
+      </select>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div><label>Money prizes per category</label>
+          <select id="cust-rows"><option value="3">3 prizes</option><option value="4">4 prizes</option><option value="5">5 prizes</option></select></div>
+        <div><label>Max money a player can have ($, up to 1000)</label>
+          <input id="cust-cap" type="number" min="100" max="1000" step="50" value="900"></div>
+      </div>
+      <label>Prize amounts (top to bottom)</label>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px" id="cust-values"></div>
+      <label>Category names</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" id="cust-cats"></div>
+      <label>Edit a question</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <select id="cust-qcat" onchange="loadCustClue()"></select>
+        <select id="cust-qrow" onchange="loadCustClue()"></select>
+      </div>
+      <label>Clue (what players see)</label>
+      <textarea id="cust-q" rows="3" maxlength="300"></textarea>
+      <label>Correct answer (host eyes only)</label>
+      <input id="cust-a" maxlength="120">
+      <div class="btnrow"><button class="btn" onclick="saveCustClue()">Save this question</button></div>
+      <label>Final Jeopardy category</label>
+      <input id="cust-finalcat" maxlength="60">
+      <label>Final Jeopardy clue</label>
+      <textarea id="cust-finalq" rows="2" maxlength="300"></textarea>
+      <label>Final Jeopardy answer</label>
+      <input id="cust-finala" maxlength="120">
+      <div class="btnrow">
+        <button class="btn gold" onclick="applyCustom(true)">Save my custom game</button>
+        <button class="btn ghost" onclick="resetCustom()">Back to Christmas questions</button>
+      </div>
+      <p class="small" id="cust-note">Your custom game saves on this device. Answers stay host-only, same as always.</p>
+    </details>
     <div class="btnrow"><button class="btn gold" onclick="tvCreateRoom()">Create the game room</button></div>
     <div class="err" id="tvsetup-err"></div>
     <p class="small">Next screen shows a QR code and room code. Each person scans it, types their own username (like John), and their name replaces the next open Player spot on the board. You can also type real names over any spots here first. Keep this TV screen on — it's the game board.</p>
@@ -264,6 +302,7 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
     <div class="btnrow" style="max-width:560px;margin:22px auto 0">
       <button class="btn gold" onclick="tvStartBoard()">Start the game!</button>
       <button class="btn ghost" onclick="playSound('intro')">Play intro music</button>
+      <button class="btn" onclick="shareInviteLink()">Share invite link</button>
     </div>
     <div class="err" id="lobby-err"></div>
   </div>
@@ -276,6 +315,7 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
     <div class="title"><span>Christmas</span> Jeopardy!</div>
     <div class="roundtag" id="board-round">Round 1 of 10</div>
     <div class="roomtag" id="board-room">Room ----</div>
+    <button class="btn ghost" style="padding:9px 16px;font-size:16px" onclick="shareInviteLink()">Share invite link</button>
     <button class="btn ghost" style="padding:9px 16px;font-size:16px" onclick="tvStartFinal()">Final Jeopardy</button>
   </div>
   <div class="roundbanner" id="board-roundbanner"></div>
@@ -489,7 +529,7 @@ summary{cursor:pointer;font-weight:800;font-size:19px;padding:8px 0}
 <script>
 "use strict";
 /* ============ THE GAME DATA (clue -> answer, Jeopardy style) ============ */
-var CATEGORIES=[
+var DEFAULT_CATEGORIES=[
  {name:"Merry Movies",clues:[
   {v:100,q:"",a:""},
   {v:200,q:"",a:""},
@@ -527,9 +567,103 @@ var CATEGORIES=[
   {v:400,q:"",a:""},
   {v:500,q:"",a:""}]}
 ];
-var FINAL={cat:"Christmas Songs",q:"",a:""};
+var DEFAULT_FINAL={cat:"Christmas Songs",q:"This Christmas favorite about sleigh bells was actually written for Thanksgiving, not Christmas.",a:"What is Jingle Bells?"};
 var MAX_PLAYERS=20;
 var MAX_SCORE=900;
+var ROWS=5,VALUES=[100,200,300,400,500];
+var CATEGORIES=JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+var FINAL=JSON.parse(JSON.stringify(DEFAULT_FINAL));
+var CUSTOM=null;
+function totalRounds(){return Math.max(1,Math.ceil(6*ROWS/3));}
+function defaultCustom(){
+ return {theme:"christmas",rows:5,cap:900,values:[100,200,300,400,500],
+  cats:JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+  final:JSON.parse(JSON.stringify(DEFAULT_FINAL))};
+}
+function applyCustomData(c){
+ CUSTOM=c;ROWS=Math.min(5,Math.max(3,c.rows||5));
+ VALUES=(c.values||[100,200,300,400,500]).slice(0,5);
+ MAX_SCORE=Math.min(1000,Math.max(100,c.cap||900));
+ CATEGORIES=c.cats.map(function(cat){
+  return {name:cat.name,clues:cat.clues.slice(0,5).map(function(cl,i){
+   return {v:VALUES[i]||((i+1)*100),q:cl.q,a:cl.a};})};});
+ FINAL=c.final||JSON.parse(JSON.stringify(DEFAULT_FINAL));
+ document.body.className=document.body.className.replace(/theme-\w+/g,"").trim();
+ if(c.theme&&c.theme!=="christmas")document.body.classList.add("theme-"+c.theme);
+}
+function loadCustom(){
+ try{var c=JSON.parse(localStorage.getItem("cj-custom-v1")||"null");
+  if(c&&c.cats&&c.cats.length===6){applyCustomData(c);return;}}catch(e){}
+ applyCustomData(defaultCustom());
+}
+function previewTheme(t){
+ document.body.className=document.body.className.replace(/theme-\w+/g,"").trim();
+ if(t&&t!=="christmas")document.body.classList.add("theme-"+t);
+}
+function buildEditor(){
+ var c=CUSTOM||defaultCustom();
+ $("cust-theme").value=c.theme||"christmas";
+ $("cust-rows").value=String(c.rows||5);
+ $("cust-cap").value=c.cap||900;
+ $("cust-values").innerHTML=[0,1,2,3,4].map(function(i){
+  return '<input id="cust-val'+i+'" type="number" min="10" max="1000" step="10" value="'+(c.values[i]||((i+1)*100))+'">';}).join("");
+ $("cust-cats").innerHTML=c.cats.map(function(cat,i){
+  return '<input id="cust-cat'+i+'" maxlength="30" value="'+esc(cat.name)+'">';}).join("");
+ $("cust-qcat").innerHTML=c.cats.map(function(cat,i){
+  return '<option value="'+i+'">'+esc(cat.name)+'</option>';}).join("");
+ $("cust-qrow").innerHTML=[0,1,2,3,4].map(function(i){
+  return '<option value="'+i+'">Prize '+(i+1)+' — '+money(c.values[i]||((i+1)*100))+'</option>';}).join("");
+ $("cust-finalcat").value=c.final.cat;$("cust-finalq").value=c.final.q;$("cust-finala").value=c.final.a;
+ loadCustClue();
+}
+function loadCustClue(){
+ if(!CUSTOM)return;
+ var ci=+$("cust-qcat").value||0,ri=+$("cust-qrow").value||0;
+ var cl=CUSTOM.cats[ci].clues[ri];
+ $("cust-q").value=cl?cl.q:"";$("cust-a").value=cl?cl.a:"";
+}
+function saveCustClue(){
+ var ci=+$("cust-qcat").value||0,ri=+$("cust-qrow").value||0;
+ CUSTOM.cats[ci].clues[ri]={q:$("cust-q").value.trim(),a:$("cust-a").value.trim()};
+ $("cust-note").textContent="Question saved in "+CUSTOM.cats[ci].name+", prize "+(ri+1)+". Tap Save my custom game to lock everything in.";
+}
+function applyCustom(announce){
+ saveCustClueSilent();
+ var c=CUSTOM;
+ c.theme=$("cust-theme").value;
+ c.rows=+$("cust-rows").value||5;
+ c.cap=Math.min(1000,Math.max(100,parseInt($("cust-cap").value,10)||900));
+ c.values=[0,1,2,3,4].map(function(i){
+  return Math.min(1000,Math.max(10,parseInt($("cust-val"+i).value,10)||((i+1)*100)));});
+ c.cats.forEach(function(cat,i){var v=$("cust-cat"+i).value.trim();if(v)cat.name=v;});
+ c.final={cat:$("cust-finalcat").value.trim()||"Final Jeopardy",
+  q:$("cust-finalq").value.trim(),a:$("cust-finala").value.trim()};
+ try{localStorage.setItem("cj-custom-v1",JSON.stringify(c));}catch(e){}
+ applyCustomData(c);buildEditor();
+ if(announce)$("cust-note").textContent="Custom game saved! Theme, questions, prizes and the "+money(MAX_SCORE)+" max are set for this game and next time.";
+}
+function saveCustClueSilent(){
+ if(!$("cust-q"))return;
+ var ci=+$("cust-qcat").value||0,ri=+$("cust-qrow").value||0;
+ if($("cust-q").value.trim()&&$("cust-a").value.trim())
+  CUSTOM.cats[ci].clues[ri]={q:$("cust-q").value.trim(),a:$("cust-a").value.trim()};
+}
+function resetCustom(){
+ try{localStorage.removeItem("cj-custom-v1");}catch(e){}
+ applyCustomData(defaultCustom());buildEditor();
+ $("cust-note").textContent="Back to the Christmas questions, $100–$500 prizes, $900 max.";
+}
+function shareInviteLink(){
+ var link=JOIN_URL+"?room="+(G.room||"")+"#buzzer";
+ var text="Join my Jeopardy game! Tap the link, type your username, and you're in — room "+(G.room||"")+" is already filled in: "+link;
+ if(navigator.share){
+  navigator.share({title:"Join my Jeopardy game",text:text,url:link}).catch(function(){});
+ }else if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(text).then(function(){
+   alert("Invite link copied! Paste it in a text or message to your friends anywhere in the world. They tap it, type their username, and they're in.");
+  }).catch(function(){prompt("Copy this invite link:",link);});
+ }else prompt("Copy this invite link:",link);
+}
 var ACCEPT={};
 var JOIN_URL="https://saturn1880.github.io/christmas-jeopardy/";
 var COLORS=["#e02344","#17a653","#f5c518","#3b82f6","#ff7a1a","#a855f7","#06b6d4","#ec4899","#84cc16","#f43f5e","#14b8a6","#eab308","#6366f1","#d946ef","#22c55e","#fb923c","#38bdf8","#facc15","#4ade80","#f87171"];
@@ -580,62 +714,6 @@ function wakeLock(){try{if(navigator.wakeLock)navigator.wakeLock.request("screen
   f.style.left=(Math.random()*100)+"vw";f.style.fontSize=(10+Math.random()*20)+"px";
   f.style.animationDuration=(7+Math.random()*9)+"s";f.style.animationDelay=(-Math.random()*10)+"s";S.appendChild(f);}})();
 
-/* ============ SHARE SCREEN (built in) ============ */
-var shareConn=null,sharing=false,sharePaused=false;
-function updateShareBar(){
- $("btn-share").textContent=sharing?"Sharing… tap to switch TV":"Share screen";
- $("btn-sharepause").style.display=sharing?"block":"none";
- $("btn-sharestop").style.display=sharing?"block":"none";
- $("btn-sharepause").textContent=sharePaused?"Resume":"Pause";
- $("share-paused").classList.toggle("on",sharePaused);
-}
-function shareScreen(){
- /* In the Android app: jump straight to the phone's cast picker —
-    no separate share-screen app to hunt for. */
- if(window.AndroidShare&&AndroidShare.openCastSettings){
-  sharing=true;sharePaused=false;updateShareBar();
-  AndroidShare.openCastSettings();
-  return;
- }
- /* Chrome: Presentation API cast picker when available. */
- if(window.PresentationRequest&&location.protocol==="https:"){
-  try{
-   var req=new PresentationRequest([location.href]);
-   req.start().then(function(conn){
-    shareConn=conn;sharing=true;sharePaused=false;updateShareBar();
-    conn.onterminate=function(){sharing=false;sharePaused=false;shareConn=null;updateShareBar();};
-    conn.onclose=function(){sharing=false;sharePaused=false;shareConn=null;updateShareBar();};
-   }).catch(function(){shareFallback();});
-   return;
-  }catch(e){}
- }
- shareFallback();
-}
-function shareFallback(){
- sharing=true;sharePaused=false;updateShareBar();
- alert("To put this screen on the TV:\n\n"+
-  "Android Chrome: tap the ⋮ menu, then Cast, and pick your TV.\n"+
-  "Samsung: swipe down twice and tap Smart View, then pick your TV.\n"+
-  "iPhone: swipe down and tap Screen Mirroring.\n\n"+
-  "Once it's on the TV, the Pause and Stop buttons here control it. "+
-  "Tip: the Christmas Jeopardy app has a one-tap Share screen button built in.");
-}
-function pauseShare(){
- if(!sharing)return;
- sharePaused=!sharePaused;
- updateShareBar();
-}
-function stopShare(){
- sharePaused=false;
- if(shareConn){try{shareConn.terminate();}catch(e){}shareConn=null;}
- var wasSharing=sharing;
- sharing=false;updateShareBar();
- if(wasSharing&&window.AndroidShare&&AndroidShare.openCastSettings){
-  alert("Tap your TV in the list and choose Disconnect to stop sharing.");
-  AndroidShare.openCastSettings();
- }
-}
-
 /* ============ SHARED STATE ============ */
 var role=null; /* tv | host | player */
 var G={ /* TV-authoritative game state */
@@ -669,16 +747,17 @@ function mqttConnect(room,onReady,onMessage,topics){
 function mqttPub(topic,obj){if(mqttClient&&mqttClient.connected){try{mqttClient.publish(topic,JSON.stringify(obj));}catch(e){}}}
 
 function playerIdx(name){for(var i=0;i<G.players.length;i++)if(G.players[i].name.toLowerCase()===String(name).toLowerCase())return i;return -1;}
-function roundInfo(){var done=Object.keys(G.used).length;return{done:done,round:Math.min(10,Math.floor(done/3)+1),total:10};}
+function roundInfo(){var done=Object.keys(G.used).length;return{done:done,round:Math.min(totalRounds(),Math.floor(done/3)+1),total:totalRounds()};}
 function publicPlayers(){return G.players.map(function(p){return{name:p.name,score:p.score,connected:!!p.connected,claimed:!!p.claimed,correct:p.correct||0,wrong:p.wrong||0};});}
 function stateFor(forRole){
  var s={type:"state",screen:G.screen,players:publicPlayers(),used:G.used,
    buzzersOpen:G.buzzersOpen,buzzed:G.buzzed,buzzText:G.buzzText,lockedOut:G.lockedOut,timerLeft:G.timerLeft,
    verdict:G.verdict,reading:G.reading,timerSecs:G.timerSecs,timerPaused:G.timerPaused,
-   round:roundInfo().round,cluesDone:roundInfo().done,
+   round:roundInfo().round,roundsTotal:totalRounds(),cluesDone:roundInfo().done,theme:CUSTOM?CUSTOM.theme:"christmas",cap:MAX_SCORE,
    finalStage:G.finalStage,finalCat:FINAL.cat,finalRevealed:G.finalRevealed};
  if(forRole==="host"||G.finalRevealed)s.finalAnswers=G.finalAnswers;
  if(forRole==="host")s.finalWagers=G.finalWagers;
+ if(forRole==="host"&&CUSTOM)s.customGame=CUSTOM;
  if(G.current){var c=CATEGORIES[G.current.c],cl=c.clues[G.current.r];
    s.current={c:G.current.c,r:G.current.r,cat:c.name,value:cl.v,dd:!!G.current.dd,ddPlayer:G.ddPlayer,ddWager:G.ddWager,ddShown:G.ddShown,ddBuzzOpen:G.ddBuzzOpen};
    if(forRole==="host"){s.current.clue=cl.q;s.current.answer=cl.a;}}
@@ -692,7 +771,7 @@ function broadcast(){stateSeq++;saveGame();
    /* ANSWERS NEVER LEAVE THE TV over the public backup route: the host phone
       has the same clue list built in and fills clue/answer in locally. */
    if(sh.current){delete sh.current.clue;delete sh.current.answer;}
-   delete sh.finalClue;delete sh.finalAnswer;
+   delete sh.finalClue;delete sh.finalAnswer;delete sh.customGame;
    mqttPub("xmas-jeopardy/"+G.room+"/state-host",sh);}}
 
 /* ============ GAME-NIGHT SAFETY: autosave + resume ============ */
@@ -739,7 +818,14 @@ function normAns(t){
 }
 function checkTyped(key,text){
  var typed=normAns(text);if(!typed)return null;
- var list=ACCEPT[key]||[];
+ var list=(ACCEPT[key]||[]).slice();
+ /* custom questions: accept the host's own answer wording */
+ try{
+  var ans=null;
+  if(key==="final")ans=FINAL.a;
+  else{var parts=key.split("-");ans=CATEGORIES[+parts[0]].clues[+parts[1]].a;}
+  if(ans)list.push(ans.replace(/\(.*?\)/g,""));
+ }catch(e){}
  for(var i=0;i<list.length;i++){
   var a=normAns(list[i]);
   if(typed===a||typed.indexOf(a)>=0)return true;
@@ -829,9 +915,10 @@ function updatePlayerCount(){
  var open=setupNames().filter(isGenericName).length;
  el.textContent=setupCount+" player spots ready — "+open+" open for family to claim with their own username by QR code.";
 }
-function goTV(){role="tv";buildNameBoxes();show("scr-tvsetup");}
+function goTV(){role="tv";buildNameBoxes();buildEditor();show("scr-tvsetup");}
 function makeCode(){var ch="ABCDEFGHJKMNPQRSTUVWXYZ23456789",s="";for(var i=0;i<4;i++)s+=ch[Math.floor(Math.random()*ch.length)];return s;}
 function tvCreateRoom(){
+ applyCustom(false);
  buildNameBoxes();
  var names=setupNames();
  var err=$("tvsetup-err");
@@ -842,7 +929,7 @@ function tvCreateRoom(){
  err.classList.remove("on");
  G.players=names.map(function(n){return{name:n,score:0,correct:0,wrong:0,connected:false,claimed:!isGenericName(n)};});
  G.used={};G.current=null;G.buzzed=null;G.buzzersOpen=false;G.finalStage=null;G.screen="lobby";
- G.ddTile={c:Math.floor(Math.random()*6),r:2+Math.floor(Math.random()*3)};
+ G.ddTile={c:Math.floor(Math.random()*6),r:Math.min(ROWS-1,2+Math.floor(Math.random()*Math.max(1,ROWS-2)))};
  G.room=makeCode();G.pin=String(Math.floor(1000+Math.random()*9000));
  wakeLock();startHeartbeat();show("scr-lobby");renderLobby();tvOpenPeer();tvOpenMqtt();
 }
@@ -950,14 +1037,14 @@ function tvHostCmd(m){
 function tvStartBoard(){G.screen="board";show("scr-board");playSound("board");renderBoard();renderAllScores();announceRound();broadcast();}
 function announceRound(){
  var r=roundInfo().round,el=$("board-roundbanner");
- $("board-round").textContent="Round "+r+" of 10";
- if(r!==G.lastRound){G.lastRound=r;el.textContent="Round "+r+" of 10!";el.classList.add("on");
+ $("board-round").textContent="Round "+r+" of "+totalRounds();
+ if(r!==G.lastRound){G.lastRound=r;el.textContent="Round "+r+" of "+totalRounds()+"!";el.classList.add("on");
    setTimeout(function(){el.classList.remove("on");},3500);}
 }
 function renderBoard(){
- $("board-round").textContent="Round "+roundInfo().round+" of 10";
+ $("board-round").textContent="Round "+roundInfo().round+" of "+totalRounds();
  var h=CATEGORIES.map(function(c){return '<div class="cat">'+esc(c.name)+"</div>";}).join("");
- for(var r=0;r<5;r++)for(var c=0;c<6;c++){
+ for(var r=0;r<ROWS;r++)for(var c=0;c<6;c++){
    var used=G.used[c+"-"+r];
    h+='<div class="tile'+(used?" used":"")+'" onclick="tvOpenTile('+c+","+r+')">'+(used?"":money(CATEGORIES[c].clues[r].v))+"</div>";
  }
@@ -982,7 +1069,7 @@ function tvOpenTile(c,r){
 function renderClue(){
  if(!G.current)return;
  var cat=CATEGORIES[G.current.c],cl=cat.clues[G.current.r];
- $("clue-cat").textContent="Round "+roundInfo().round+" of 10 — "+cat.name;
+ $("clue-cat").textContent="Round "+roundInfo().round+" of "+totalRounds()+" — "+cat.name;
  $("clue-val").textContent=G.current.dd?"":money(cl.v);
  var ddWaiting=G.current.dd&&!G.ddShown;
  $("clue-dd").style.display=ddWaiting?"block":"none";
@@ -1135,7 +1222,7 @@ function tvCloseClue(){
  G.screen="board";show("scr-board");renderBoard();renderAllScores();announceRound();broadcast();checkBoardDone();
 }
 function checkBoardDone(){
- if(Object.keys(G.used).length>=30){
+ if(Object.keys(G.used).length>=6*ROWS){
    setTimeout(function(){if(G.screen==="board")tvStartFinal();},600);
  }
 }
@@ -1311,6 +1398,7 @@ function sendWager(){
 }
 function renderPlayer(s){
  lastPlayerState=s;
+ if(s.theme)previewTheme(s.theme);
  var me=s.players.find(function(p){return p.name===myName;});
  if(me)$("buzz-mystats").textContent="You: "+money(me.score)+" · ✓ "+(me.correct||0)+" correct · ✗ "+(me.wrong||0)+" wrong";
  var wb=$("wagerbox");
@@ -1320,7 +1408,7 @@ function renderPlayer(s){
  if(ddWagerTime)$("wager-label").textContent="Daily Double! Your wager (you have "+money(me?me.score:0)+")";
  if(finalWagerTime)$("wager-label").textContent="Final Jeopardy wager (you have "+money(me?me.score:0)+")";
  var btn=$("bigBuzz"),st=$("buzz-status");
- $("buzz-round").textContent=s.screen==="final"?"Final Jeopardy":"Round "+(s.round||1)+" of 10";
+ $("buzz-round").textContent=s.screen==="final"?"Final Jeopardy":"Round "+(s.round||1)+" of "+(s.roundsTotal||10);
  $("btn-final-send").style.display=s.screen==="final"?"block":"none";
  var clueKey=s.screen==="final"?"final":(s.current?s.current.c+"-"+s.current.r:"board-"+(s.cluesDone||0));
  if(clueKey!==lastClueKey){lastClueKey=clueKey;$("buzz-text").value="";}
@@ -1348,7 +1436,7 @@ function renderPlayer(s){
 /* ---- Host screen ---- */
 function buildHostStatic(){
  var h=CATEGORIES.map(function(c){return '<div class="mcat">'+esc(c.name)+"</div>";}).join("");
- for(var r=0;r<5;r++)for(var c=0;c<6;c++)
+ for(var r=0;r<ROWS;r++)for(var c=0;c<6;c++)
    h+='<button id="hb-'+c+"-"+r+'" onclick="hostCmd({cmd:\'pickTile\',c:'+c+",r:"+r+'})">'+money(CATEGORIES[c].clues[r].v)+"</button>";
  $("host-board").innerHTML=h;
  $("host-key").innerHTML=CATEGORIES.map(function(cat){
@@ -1359,7 +1447,11 @@ function buildHostStatic(){
 }
 function renderHost(s){
  lastHostState=s;
- for(var r=0;r<5;r++)for(var c=0;c<6;c++){var b=$("hb-"+c+"-"+r);if(b)b.classList.toggle("used",!!s.used[c+"-"+r]);}
+ if(s.customGame&&JSON.stringify(s.customGame)!==JSON.stringify(CUSTOM)){
+  applyCustomData(s.customGame);buildHostStatic();
+ }
+ if(s.theme)previewTheme(s.theme);
+ for(var r=0;r<ROWS;r++)for(var c=0;c<6;c++){var b=$("hb-"+c+"-"+r);if(b)b.classList.toggle("used",!!s.used[c+"-"+r]);}
  $("host-scores").innerHTML=s.players.map(function(p,i){
    return '<div class="minirow"><span class="grow">'+esc(p.name)+" ✓"+(p.correct||0)+" ✗"+(p.wrong||0)+(p.connected?"":" (buzzer not connected)")+'</span><span class="amt">'+money(p.score)+'</span>'+
    '<button class="btn red" onclick="hostCmd({cmd:\'adjust\',idx:'+i+',delta:-100})">−100</button>'+
@@ -1458,7 +1550,8 @@ function goHome(){
  else if(h==="tv")goTV();
  else show("scr-home");
  showResume();
- window.CJ={G:G,CATEGORIES:CATEGORIES,FINAL:FINAL};
+ loadCustom();
+window.CJ={G:G,get CATEGORIES(){return CATEGORIES;},get FINAL(){return FINAL;}};
 })();
 </script>
 </body>
