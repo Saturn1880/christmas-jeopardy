@@ -200,10 +200,34 @@ body.theme-candy{--gold:#ffe14d;background:radial-gradient(1200px 700px at 50% -
 body.theme-candy .tile{background:linear-gradient(180deg,#c2184f,#6e0730)}
 body.theme-candy .card{background:rgba(77,4,32,.88);border-color:#ff5c8a}
 textarea{width:100%;padding:14px;border-radius:12px;border:2px solid #3b4fe0;background:#0a0a45;color:#fff;font-size:18px;outline:none;font-family:inherit}
+#sharebar{position:fixed;right:10px;bottom:10px;z-index:1000;display:flex;gap:6px}
+#sharebar button{background:rgba(7,7,53,.92);color:#fff;border:2px solid #f5c518;border-radius:999px;
+ padding:10px 14px;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+#sharepick{position:fixed;inset:0;z-index:1001;background:rgba(3,3,31,.88);display:none;
+ align-items:center;justify-content:center;padding:18px}
+#sharepick.on{display:flex}
+#sharepick .box{max-width:480px;width:100%}
+#sharepick .btn{width:100%;margin-top:10px;text-align:left}
+@media(max-width:640px){#sharebar button{padding:9px 11px;font-size:13px}}
 </style>
 </head>
 <body>
 <div id="snow"></div>
+<div id="sharebar">
+  <button id="btn-share" onclick="shareScreen()">Share screen</button>
+  <button id="btn-sharechange" title="Choose a different share screen app" onclick="changeShareApp()" style="display:none">Change app</button>
+</div>
+<div id="sharepick">
+  <div class="box card">
+    <div class="cluecat" style="font-size:22px;text-align:left">Please select a share screen app</div>
+    <p class="small">Pick the app you use to share your screen to the TV. The game remembers it — every time you tap Share screen, it opens that app.</p>
+    <button class="btn" onclick="pickShareApp('smartview')">Smart View (Samsung)</button>
+    <button class="btn" onclick="pickShareApp('googlehome')">Google Home / Chromecast</button>
+    <button class="btn" onclick="pickShareApp('cast')">Cast settings on this phone</button>
+    <button class="btn" onclick="pickShareApp('other')">Another share screen app</button>
+    <button class="btn ghost" onclick="document.getElementById('sharepick').classList.remove('on')">Cancel</button>
+  </div>
+</div>
 <div class="lights" id="lights"></div>
 
 <!-- HOME / ROLE PICKER -->
@@ -713,6 +737,39 @@ function wakeLock(){try{if(navigator.wakeLock)navigator.wakeLock.request("screen
  var S=$("snow");for(var j=0;j<46;j++){var f=document.createElement("span");f.className="flake";f.textContent="❄";
   f.style.left=(Math.random()*100)+"vw";f.style.fontSize=(10+Math.random()*20)+"px";
   f.style.animationDuration=(7+Math.random()*9)+"s";f.style.animationDelay=(-Math.random()*10)+"s";S.appendChild(f);}})();
+
+/* ============ SHARE SCREEN BUTTON (opens your chosen app) ============ */
+function shareAppChoice(){try{return localStorage.getItem("cj-shareapp")||"";}catch(e){return "";}}
+function updateShareBtn(){
+ var b=$("btn-sharechange");if(b)b.style.display=shareAppChoice()?"block":"none";
+}
+function shareScreen(){
+ /* In the Android app: open the share screen app Wyatt picked.
+    First time, the app asks him to select one from his phone. */
+ if(window.AndroidShare&&AndroidShare.openShareApp){AndroidShare.openShareApp();return;}
+ var choice=shareAppChoice();
+ if(!choice){$("sharepick").classList.add("on");return;}
+ openShareChoice(choice);
+}
+function changeShareApp(){
+ if(window.AndroidShare&&AndroidShare.pickShareApp){AndroidShare.pickShareApp();return;}
+ $("sharepick").classList.add("on");
+}
+function pickShareApp(choice){
+ try{localStorage.setItem("cj-shareapp",choice);}catch(e){}
+ $("sharepick").classList.remove("on");updateShareBtn();
+ openShareChoice(choice);
+}
+function openShareChoice(choice){
+ var how={
+  smartview:"Swipe down from the top of your phone twice and tap Smart View, then pick your TV.",
+  googlehome:"Open the Google Home app, tap your TV/Chromecast, then Cast my screen.",
+  cast:"Open Settings, search Cast, tap Cast and pick your TV. In Chrome: ⋮ menu, then Cast.",
+  other:"Open your share screen app and tap its share/cast button, then pick your TV."
+ };
+ alert("Opening your share screen app:\n\n"+(how[choice]||how.other)+
+  "\n\nTip: in the Christmas Jeopardy app, this button opens the app you picked all by itself.");
+}
 
 /* ============ SHARED STATE ============ */
 var role=null; /* tv | host | player */
@@ -1550,7 +1607,7 @@ function goHome(){
  else if(h==="tv")goTV();
  else show("scr-home");
  showResume();
- loadCustom();
+ loadCustom();updateShareBtn();
 window.CJ={G:G,get CATEGORIES(){return CATEGORIES;},get FINAL(){return FINAL;}};
 })();
 </script>
